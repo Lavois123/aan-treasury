@@ -74,6 +74,7 @@
     var ok = /^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(e.origin);
     if (!ok || !e.data) return;
     if (e.data.aanPushOffer) { offerPush(e.data.aanPushOffer, e.data.now); return; }
+    if (e.data.aanPushAsk) { pushReplyTo = { w: e.source, o: e.origin }; sendPushState(); return; }
     var u = e.data.aanNav;
     if (typeof u !== 'string' || u.indexOf(APP_URL) !== 0) return;
     frame.src = u;
@@ -119,6 +120,21 @@
       if (saved && OneSignal.Notifications.permission) OneSignal.login(saved);
     } catch (e) { console.warn('Push unavailable', e); }
   });
+  /* Tells the app inside whether notifications are on for this phone. */
+  var pushReplyTo = null, pushTries = 0;
+  function pushState() {
+    if (!OS) return ++pushTries > 6 ? 'unsupported' : 'loading';
+    if (!OS.Notifications.isPushSupported()) return isIOS && !standalone ? 'needs-install' : 'unsupported';
+    if (OS.Notifications.permission) return 'on';
+    if (window.Notification && Notification.permission === 'denied') return 'blocked';
+    return 'off';
+  }
+  function sendPushState() {
+    if (!pushReplyTo) return;
+    var st = pushState();
+    try { pushReplyTo.w.postMessage({ aanPushState: st }, pushReplyTo.o); } catch (e) {}
+    if (st === 'loading') setTimeout(sendPushState, 1500);
+  }
   function sha(s) {
     return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (b) {
       return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
@@ -156,7 +172,7 @@
     var email = pushEmail;
     OS.Notifications.requestPermission().then(function () {
       if (OS.Notifications.permission) {
-        linkPush(email);
+        linkPush(email); sendPushState();
         document.getElementById('pushTxt').textContent = 'Done! We’ll notify you about your requests.';
         document.getElementById('pushBtn').textContent = 'OK';
         setTimeout(function () { pushBar.classList.remove('show'); }, 2500);
