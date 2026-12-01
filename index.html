@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AAN Treasury · Atlanta All Nations SDA Church</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Submit expense reimbursements and timesheets to the Atlanta All Nations SDA Church Treasury Department.">
+<meta name="theme-color" content="#1F2A44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AAN Treasury">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon-32.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #16203A; overflow: hidden; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #F6F3EC; }
+  #boot { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(700px 500px at 50% 35%, #3A4B78 0%, #1F2A44 55%, #16203A 100%); color: #fff; text-align: center;
+    font-family: system-ui, -apple-system, sans-serif; transition: opacity .5s ease; }
+  #boot.out { opacity: 0; pointer-events: none; }
+  #boot img { width: 110px; height: 110px; border-radius: 28px; box-shadow: 0 20px 40px rgba(0,0,0,.35); }
+  #boot b { font-family: Georgia, serif; font-size: 22px; margin-top: 18px; }
+  #boot small { letter-spacing: .26em; text-transform: uppercase; color: #E7C95B; font-size: 11px; margin-top: 6px; }
+  #install { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom));
+    display: none; align-items: center; gap: 10px; background: #fff; color: #1F2A44; border-radius: 14px; padding: 10px 12px 10px 14px;
+    box-shadow: 0 12px 30px rgba(0,0,0,.3); font: 600 14px system-ui, sans-serif; max-width: 92vw; }
+  #install button { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 700; background: linear-gradient(90deg,#C9A227,#E7C95B); color: #1F2A44; }
+  #install .x { background: none; padding: 6px; color: #98A2B3; font-size: 18px; }
+</style>
+</head>
+<body>
+<div id="boot"><img src="icon-192.png" alt=""><b>Atlanta All Nations SDA</b><small>Treasury Department</small></div>
+<iframe id="app" title="AAN Treasury" allow="camera; clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
+<div id="install"><span id="installTxt">Install the AAN Treasury app</span><button id="installBtn">Install</button><button class="x" id="installX" aria-label="Close">×</button></div>
+<script>
+  /* The Google Apps Script web app this page wraps. */
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbyB5DQ8gbgq5WVSxVNemDZmI-47XwusCB2JUbgnV_eZ9yTQouYKGeV8rMGQeJcsTF--/exec';
+  var frame = document.getElementById('app'), boot = document.getElementById('boot');
+  function withShell(u) { return u + (u.indexOf('?') >= 0 ? '&' : '?') + 'shell=1'; }
+  frame.src = withShell(APP_URL);
+  frame.addEventListener('load', function () { setTimeout(function () { boot.classList.add('out'); }, 300); });
+
+  /* In-app navigation requests (Home ⇄ Expense ⇄ Timesheet) arrive from the app via postMessage. */
+  window.addEventListener('message', function (e) {
+    var ok = /^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(e.origin);
+    var u = e.data && e.data.aanNav;
+    if (!ok || typeof u !== 'string' || u.indexOf(APP_URL) !== 0) return;
+    frame.src = u;
+  });
+
+  /* Service worker = installable + offline screen. */
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  /* Install prompt: Android/Chrome shows a button; iPhone gets Add-to-Home-Screen instructions. */
+  var deferred = null, bar = document.getElementById('install');
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  function dismissed() { try { return localStorage.getItem('aan_install_x') === '1'; } catch (e) { return false; } }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e;
+    if (!standalone && !dismissed()) bar.style.display = 'flex';
+  });
+  document.getElementById('installBtn').onclick = function () {
+    if (deferred) { deferred.prompt(); deferred.userChoice.finally(function () { bar.style.display = 'none'; deferred = null; }); }
+    else bar.style.display = 'none';
+  };
+  document.getElementById('installX').onclick = function () { bar.style.display = 'none'; try { localStorage.setItem('aan_install_x', '1'); } catch (e) {} };
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (isIOS && !standalone && !dismissed()) {
+    setTimeout(function () {
+      document.getElementById('installTxt').innerHTML = 'Install: tap <b>Share</b> then <b>Add to Home Screen</b>';
+      document.getElementById('installBtn').textContent = 'OK';
+      bar.style.display = 'flex';
+    }, 4000);
+  }
+</script>
+</body>
+</html>
