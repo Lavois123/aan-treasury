@@ -85,14 +85,16 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 
   /* Install banner. Android/Chrome: real Install button. iPhone: Share > Add to Home Screen instructions.
-     "×" hides it for 7 days; installing hides it for good. */
+     "×" hides it for 7 days. Being installed is never remembered: Chrome only fires beforeinstallprompt when the
+     app is NOT installed, so if someone uninstalls, the banner comes back on their next visit. */
   var deferred = null, bar = document.getElementById('install');
   var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  try { if (Number(localStorage.getItem('aan_install_snooze') || 0) > Date.now() + 8 * 864e5) localStorage.removeItem('aan_install_snooze'); } catch (e) {}
   function snoozed() { try { return Date.now() < Number(localStorage.getItem('aan_install_snooze') || 0); } catch (e) { return false; } }
   function hideBar() { bar.classList.remove('show'); }
   function showBar() { if (standalone || snoozed()) return; setTimeout(function () { bar.classList.add('show'); }, 1800); }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; showBar(); });
-  window.addEventListener('appinstalled', function () { hideBar(); try { localStorage.setItem('aan_install_snooze', String(Date.now() + 3650 * 864e5)); } catch (e) {} });
+  window.addEventListener('appinstalled', function () { hideBar(); deferred = null; });
   document.getElementById('installBtn').onclick = function () {
     if (deferred) { deferred.prompt(); deferred.userChoice.finally(function () { hideBar(); deferred = null; }); }
     else hideBar();
