@@ -1,5 +1,5 @@
 /* AAN Treasury – minimal service worker: makes the app installable and shows a friendly offline screen. */
-const CACHE = 'aan-treasury-v6';
+const CACHE = 'aan-treasury-v7';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './offline.html', './assets/splash.svg', './favicon-32.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
